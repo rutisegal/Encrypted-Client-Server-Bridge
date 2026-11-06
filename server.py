@@ -6,39 +6,38 @@ import uuid
 from enum import IntEnum
 from Crypto.Cipher import AES, PKCS1_OAEP
 from Crypto.PublicKey import RSA
-from Crypto.Util.Padding import unpad
 
-# קבועים מרכזיים במערכת (מניעת מספרי קסם)[cite: 1, 6, 9, 11]
+# קבועים מרכזיים במערכת (מניעת מספרי קסם)[cite: 1]
 SERVER_VERSION = 3          # גרסת השרת[cite: 1]
 DEFAULT_PORT = 1369         # פורט ברירת מחדל[cite: 1]
 HOST = '127.0.0.1'
 
-CLIENT_ID_SIZE = 16         # גודל מזהה ייחודי (UUID) בבתים[cite: 6]
-NAME_SIZE = 255             # אורך מקסימלי לשם משתמש[cite: 6]
-PUBLIC_KEY_SIZE = 160       # גודל מפתח RSA ציבורי בבתים[cite: 6]
-REQUEST_HEADER_SIZE = 23    # גודל כותרת בקשה (16 + 1 + 2 + 4)[cite: 6]
-AES_KEY_SIZE = 32           # גודל מפתח AES (256 ביט)[cite: 9]
-FILE_NAME_SIZE = 255        # אורך שם קובץ[cite: 7]
+CLIENT_ID_SIZE = 16         # גודל מזהה ייחודי (UUID) בבתים
+NAME_SIZE = 255             # אורך מקסימלי לשם משתמש
+PUBLIC_KEY_SIZE = 160       # גודל מפתח RSA ציבורי בבתים
+REQUEST_HEADER_SIZE = 23    # גודל כותרת בקשה (16 + 1 + 2 + 4)
+AES_KEY_SIZE = 32           # גודל מפתח AES (256 ביט)
+FILE_NAME_SIZE = 255        # אורך שם קובץ
 
 
 class RequestCode(IntEnum):
-    REGISTER = 825           # רישום[cite: 6]
-    SEND_PUB_KEY = 826       # שליחת מפתח ציבורי[cite: 6]
-    RECONNECT = 827          # התחברות חוזרת[cite: 7]
-    SEND_FILE = 828          # שליחת קובץ[cite: 7]
-    CRC_OK = 900             # CRC תקין[cite: 7]
-    CRC_RETRY = 901          # CRC לא תקין, שליחה חוזרת[cite: 7]
-    CRC_ABORT = 902          # CRC לא תקין בפעם ה-4, ביטול[cite: 7]
+    REGISTER = 825           # רישום
+    SEND_PUB_KEY = 826       # שליחת מפתח ציבורי
+    RECONNECT = 827          # התחברות חוזרת
+    SEND_FILE = 828          # שליחת קובץ
+    CRC_OK = 900             # CRC תקין
+    CRC_RETRY = 901          # CRC לא תקין, שליחה חוזרת
+    CRC_ABORT = 902          # CRC לא תקין בפעם ה-4, ביטול
 
 
 class ResponseCode(IntEnum):
-    REGISTER_SUCCESS = 1600    # רישום הצליח[cite: 7]
-    REGISTER_FAILED = 1601     # רישום נכשל[cite: 8]
-    PUB_KEY_RECEIVED = 1602    # מפתח ציבורי התקבל[cite: 8]
-    FILE_RECEIVED_CRC = 1603   # קובץ התקבל תקין עם CRC[cite: 8]
-    MESSAGE_ACK = 1604         # מאשר קבלת הודעה (900 / 902)[cite: 8]
-    RECONNECT_SUCCESS = 1605   # התחברות חוזרת אושרה[cite: 8]
-    RECONNECT_REJECTED = 1606  # התחברות חוזרת נדחתה[cite: 8]
+    REGISTER_SUCCESS = 1600    # רישום הצליח
+    REGISTER_FAILED = 1601     # רישום נכשל
+    PUB_KEY_RECEIVED = 1602    # מפתח ציבורי התקבל
+    FILE_RECEIVED_CRC = 1603   # קובץ התקבל תקין עם CRC
+    MESSAGE_ACK = 1604         # מאשר קבלת הודעה (900 / 902)
+    RECONNECT_SUCCESS = 1605   # התחברות חוזרת אושרה
+    RECONNECT_REJECTED = 1606  # התחברות חוזרת נדחתה
 
 
 def calculate_cksum(data: bytes) -> int:
@@ -129,7 +128,6 @@ class Server:
 
             while True:
                 conn, addr = s.accept()
-                # יצירת תהליכון נפרד לכל לקוח מתחבר[cite: 1]
                 client_thread = threading.Thread(target=self._handle_client, args=(conn, addr))
                 client_thread.daemon = True
                 client_thread.start()
@@ -150,13 +148,12 @@ class Server:
                 print(f"Error: Unknown request code {code}")
 
     def _handle_registration(self, conn, client_id, payload_size):
-        """מטפל בבקשת רישום משתמש חדש (825)[cite: 2, 6, 8]"""
+        """מטפל בבקשת רישום משתמש חדש (825)[cite: 2]"""
         payload = conn.recv(payload_size)
         if len(payload) == NAME_SIZE:
             name_bytes = struct.unpack(f'<{NAME_SIZE}s', payload)[0]
             user_name = name_bytes.decode('ascii').rstrip('\x00')
 
-            # בדיקת כפילות שם משתמש[cite: 2]
             if any(c["name"] == user_name for c in self.clients.values()):
                 print(f"Registration failed: User '{user_name}' already exists.")
                 response_header = struct.pack('<B H I', SERVER_VERSION, ResponseCode.REGISTER_FAILED, 0)
@@ -172,7 +169,7 @@ class Server:
             conn.sendall(response_header + new_uuid)
 
     def _handle_public_key(self, conn, client_id, payload_size):
-        """מטפל בקבלת מפתח RSA ציבורי ושליחת מפתח AES מוצפן (826)[cite: 2, 6, 8]"""
+        """מטפל בקבלת מפתח RSA ציבורי ושליחת מפתח AES מוצפן (826)[cite: 2]"""
         expected_size = NAME_SIZE + PUBLIC_KEY_SIZE
         payload = conn.recv(payload_size)
         if len(payload) != expected_size:
@@ -204,7 +201,7 @@ class Server:
             print(f"Encryption error: {e}")
 
     def _handle_reconnect(self, conn, client_id, payload_size):
-        """מטפל בבקשת התחברות חוזרת למשתמש רשום (827)[cite: 7, 8, 10]"""
+        """מטפל בבקשת התחברות חוזרת למשתמש רשום (827)"""
         payload = conn.recv(payload_size)
         if len(payload) != NAME_SIZE:
             return
@@ -238,7 +235,7 @@ class Server:
             print(f"Reconnect encryption error: {e}")
 
     def _handle_send_file(self, conn, client_id, payload_size):
-        """מטפל בקבלת קובץ מוצפן, פענוחו, שמירתו וחישוב CRC (828)[cite: 2, 7, 8, 9]"""
+        """מטפל בקבלת קובץ מוצפן, פענוחו, שמירתו וחישוב CRC (828)[cite: 2]"""
         header_struct_format = f'<I I H H {FILE_NAME_SIZE}s'
         header_struct_size = struct.calcsize(header_struct_format)
 
@@ -259,10 +256,10 @@ class Server:
             return
 
         try:
-            # פענוח AES-CBC עם IV מאופס[cite: 9]
+            # פענוח AES-CBC וחיתוך ישיר לפי גודל הקובץ המקורי (ללא תלות ב-unpad)[cite: 2]
             iv = b'\x00' * 16
             cipher_aes = AES.new(client["aes"], AES.MODE_CBC, iv=iv)
-            decrypted_data = unpad(cipher_aes.decrypt(encrypted_content), AES.block_size)
+            decrypted_data = cipher_aes.decrypt(encrypted_content)[:orig_size]
 
             # שמירה בתיקייה מקומית של השרת[cite: 2]
             output_dir = "server_files"
@@ -276,7 +273,7 @@ class Server:
             crc_val = calculate_cksum(decrypted_data)
             print(f"Received and decrypted file '{file_name}' ({len(decrypted_data)} bytes). Calculated CRC: {crc_val}")
 
-            # מענה בתשובה 1603 עם ה-CRC[cite: 8]
+            # מענה בתשובה 1603 עם ה-CRC
             payload_res = struct.pack(f'<16s I {FILE_NAME_SIZE}s I', client_id, content_size, file_name_bytes, crc_val)
             response_header = struct.pack('<B H I', SERVER_VERSION, ResponseCode.FILE_RECEIVED_CRC, len(payload_res))
             conn.sendall(response_header + payload_res)
@@ -285,7 +282,7 @@ class Server:
             print(f"File decryption/processing error: {e}")
 
     def _handle_crc_ack(self, conn, client_id, payload_size):
-        """מטפל בהודעות אישור/ביטול CRC (900/902) ומחזיר ACK (1604)[cite: 7, 8]"""
+        """מטפל בהודעות אישור/ביטול CRC (900/902) ומחזיר ACK (1604)"""
         payload = conn.recv(payload_size)
         if len(payload) == FILE_NAME_SIZE:
             file_name_bytes = struct.unpack(f'<{FILE_NAME_SIZE}s', payload)[0]
