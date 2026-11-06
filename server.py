@@ -1,6 +1,7 @@
 import os
 import socket
 import struct
+import threading
 import uuid
 from enum import IntEnum
 from Crypto.Cipher import AES, PKCS1_OAEP
@@ -120,7 +121,7 @@ class Server:
             print("Error writing to clients.info")
 
     def start(self):
-        """מפעיל את השרת בלולאה הראשית"""
+        """מפעילה את השרת בלולאה ראשית התומכת בריבוי לקוחות במקביל באמצעות תהליכונים[cite: 1]"""
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.bind((self.host, self.port))
             s.listen()
@@ -128,7 +129,10 @@ class Server:
 
             while True:
                 conn, addr = s.accept()
-                self._handle_client(conn, addr)
+                # יצירת תהליכון נפרד לכל לקוח מתחבר[cite: 1]
+                client_thread = threading.Thread(target=self._handle_client, args=(conn, addr))
+                client_thread.daemon = True
+                client_thread.start()
 
     def _handle_client(self, conn, addr):
         """מטפל בתקשורת מול לקוח בודד"""
