@@ -1,0 +1,10 @@
+{
+  "server": {
+    "ip": "127.0.0.1",
+    "port": 1234,
+    "client": "Ruti Segal"
+  },
+  "files": [
+    "C:\client_1 files\my_file.png"
+  ]
+}

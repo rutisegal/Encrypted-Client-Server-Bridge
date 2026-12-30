@@ -1,1 +1,44 @@
+# Python & Virtual Environments
 venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Server runtime & output files
+server_files/
+*.db
+defensive.db
+*.bac
+
+# Visual Studio & C++ (Client build outputs)
+.vs/
+x64/
+x86/
+Debug/
+Release/
+*.exe
+*.obj
+*.vsidx
+*.user
+*.suo
+*.log
+*.tlog
+*.idb
+*.pdb
+*.ilk
+*.pch
+*.sdf
+*.ipch
+
+# NuGet Packages (Crypto++ etc.)
+packages/
+*.nupkg
+
+# IDEs & System Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
